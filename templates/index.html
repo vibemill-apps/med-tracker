@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedScheduler Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>MedScheduler</h1>
+            <span>Logged in as: {{ session.user }}</span>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Logout</a>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                {% for category, message in messages %}
+                    <li class="{{ category }}">{{ message }}</li>
+                {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Low Stock Alerts -->
+        {% if low_stock %}
+            <div class="alert alert-warning">
+                <strong>Low Stock Alert!</strong> The following medications need refills:
+                <ul>
+                {% for med in low_stock %}
+                    <li>{{ med.name }} - {{ med.pills_remaining }} pills left (threshold: {{ med.refill_threshold }})</li>
+                {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <!-- Add Medication Form -->
+        <section class="form-section">
+            <h2>Add Medication</h2>
+            <form method="POST" action="{{ url_for('add_medication') }}">
+                {{ med_form.hidden_tag() }}
+                <div class="form-grid">
+                    <div>
+                        {{ med_form.name.label }}<br>
+                        {{ med_form.name(placeholder='e.g., Metformin') }}
+                    </div>
+                    <div>
+                        {{ med_form.dosage.label }}<br>
+                        {{ med_form.dosage(placeholder='e.g., 1 tablet') }}
+                    </div>
+                    <div>
+                        {{ med_form.frequency.label }}<br>
+                        {{ med_form.frequency(placeholder='e.g., twice daily') }}
+                    </div>
+                    <div>
+                        {{ med_form.total_pills.label }}<br>
+                        {{ med_form.total_pills(placeholder='e.g., 60') }}
+                    </div>
+                    <div>
+                        {{ med_form.pills_remaining.label }}<br>
+                        {{ med_form.pills_remaining(placeholder='e.g., 30') }}
+                    </div>
+                    <div>
+                        {{ med_form.refill_threshold.label }}<br>
+                        {{ med_form.refill_threshold(placeholder='e.g., 5') }}
+                    </div>
+                </div>
+                <button type="submit">Add Medication</button>
+            </form>
+        </section>
+
+        <!-- Add Appointment Form -->
+        <section class="form-section">
+            <h2>Add Appointment Reminder</h2>
+            <form method="POST" action="{{ url_for('add_appointment') }}">
+                {{ appt_form.hidden_tag() }}
+                <div>
+                    {{ appt_form.date.label }}<br>
+                    {{ appt_form.date() }}
+                </div>
+                <div>
+                    {{ appt_form.description.label }}<br>
+                    {{ appt_form.description(placeholder='e.g., Doctor checkup') }}
+                </div>
+                <button type="submit">Add Appointment</button>
+            </form>
+        </section>
+
+        <!-- Medication List -->
+        <section>
+            <h2>Your Medications</h2>
+            {% if medications %}
+                <div class="card-grid">
+                {% for med in medications %}
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>{{ med.name }}</h3>
+                            <span class="badge {{ 'badge-low' if med.pills_remaining <= med.refill_threshold else 'badge-ok' }}">
+                                {{ med.pills_remaining }}/{{ med.total_pills }} pills
+                            </span>
+                        </div>
+                        <p><strong>Dosage:</strong> {{ med.dosage }}</p>
+                        <p><strong>Frequency:</strong> {{ med.frequency }}</p>
+                        <p><strong>Refill threshold:</strong> {{ med.refill_threshold }}</p>
+                        <div class="card-actions">
+                            <form method="POST" action="{{ url_for('take_dose', id=med.id) }}" style="display:inline;">
+                                <button type="submit" class="btn-take">Take Dose</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('delete_medication', id=med.id) }}" style="display:inline;">
+                                <button type="submit" class="btn-delete" onclick="return confirm('Delete this medication?');">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+                </div>
+            {% else %}
+                <p>No medications added yet.</p>
+            {% endif %}
+        </section>
+
+        <!-- Appointment List -->
+        <section>
+            <h2>Upcoming Appointments</h2>
+            {% if appointments %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for appt in appointments %}
+                        <tr class="{{ 'past' if appt.date < today }}">
+                            <td>{{ appt.date }}</td>
+                            <td>{{ appt.description }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('delete_appointment', id=appt.id) }}">
+                                    <button type="submit" class="btn-delete" onclick="return confirm('Delete this appointment?');">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No appointments scheduled.</p>
+            {% endif %}
+        </section>
+    </div>
+</body>
+</html>
+<!-- not sure why -->
